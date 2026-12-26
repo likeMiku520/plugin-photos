@@ -86,7 +86,7 @@ const onAttachmentsSelect = async (attachments: AttachmentLike[]) => {
       <VDropdownItem @click="uploadModalVisible = true">直接上传</VDropdownItem>
       <VDropdownItem @click="photoCreationModalVisible = true">手动添加</VDropdownItem>
       <VDropdownItem @click="attachmentModalVisible = true">从附件库选择</VDropdownItem>
-      <VDropdownItem @click="externalLinkImportModalVisible = true">批量添加外链</VDropdownItem>
+      <VDropdownItem @click="externalLinkImportModalVisible = true">导入外链</VDropdownItem>
     </template>
   </VDropdown>
 

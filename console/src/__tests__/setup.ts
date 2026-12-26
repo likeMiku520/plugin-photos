@@ -12,14 +12,16 @@ vi.mock("@halo-dev/components", () => {
   return {
     VButton: {
       props: ["disabled", "size", "type", "color", "variant", "label", "loading", "block"],
-      template:
-        "<button type='button' :disabled='disabled || loading'><slot name='icon' /><slot /></button>",
+      template: "<button type='button' :disabled='disabled || loading'><slot name='icon' /><slot /></button>",
     },
     VModal: {
       props: ["title"],
       emits: ["close"],
       template:
         "<section role='dialog' :aria-label='title'><button type='button' @click=\"$emit('close')\">关闭预览</button><slot /><slot name='footer' /></section>",
+      setup(_props: unknown, { emit }: { emit: (event: string) => void }) {
+        return { close: () => emit("close") };
+      },
     },
     VCard: slots,
     VSpace: slots,
@@ -42,10 +44,7 @@ vi.mock("@halo-dev/components", () => {
       emits: ["update:modelValue", "change"],
       template:
         "<label><input type='checkbox' :checked='modelValue' @change='onChange' /><slot name='label'>{{ label }}</slot></label>",
-      setup(
-        _props: unknown,
-        { emit }: { emit: (event: string, value: boolean) => void },
-      ) {
+      setup(_props: unknown, { emit }: { emit: (event: string, value: boolean) => void }) {
         return {
           onChange(event: Event) {
             const checked = (event.target as HTMLInputElement).checked;
@@ -99,7 +98,7 @@ vi.mock("@halo-dev/components", () => {
     IconRefreshLine: icon,
     IconCheckboxFill: icon,
     Dialog: { warning: vi.fn() },
-    Toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
+    Toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
   };
 });
 
@@ -112,8 +111,8 @@ vi.mock("@halo-dev/ui-shared", () => ({
 }));
 
 vi.mock("@/api", () => ({
-  photosCoreApiClient: { photo: { patchPhoto: vi.fn() } },
-  photosConsoleApiClient: { photo: { listPhotos: vi.fn() } },
+  photosCoreApiClient: { photo: { patchPhoto: vi.fn(), createPhoto: vi.fn() } },
+  photosConsoleApiClient: { photo: { listPhotos: vi.fn(), deletePhoto: vi.fn() } },
 }));
 
 vi.mock("@/composables/useGroupsFetch", async () => {

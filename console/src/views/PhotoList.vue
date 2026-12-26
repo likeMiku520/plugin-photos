@@ -52,6 +52,7 @@ const queryClient = useQueryClient();
 const PhotoEditingModal = defineAsyncComponent(() => import("@/components/PhotoEditingModal.vue"));
 const PhotoPreviewModal = defineAsyncComponent(() => import("@/components/PhotoPreviewModal.vue"));
 const PhotoUploadModal = defineAsyncComponent(() => import("@/components/PhotoUploadModal.vue"));
+const ExternalLinkImportModal = defineAsyncComponent(() => import("@/components/ExternalLinkImportModal.vue"));
 
 // ==================== Group selection (sentinel-aware) ====================
 const { selectedGroup, resolveGroupForWrite } = useGroupSelection();
@@ -111,6 +112,7 @@ const selectedPhoto = shallowRef<Photo | undefined>();
 const previewPhoto = shallowRef<Photo>();
 const editingModal = shallowRef(false);
 const uploadModal = shallowRef(false);
+const externalLinkModal = shallowRef(false);
 
 const { data: groups } = useGroupsFetch();
 
@@ -319,6 +321,13 @@ function onUploadModalClose() {
   queryClient.invalidateQueries({ queryKey: [QK_PHOTO_GROUPS] });
   queryClient.invalidateQueries({ queryKey: [QK_PHOTOS] });
 }
+
+function onExternalLinkModalClose() {
+  externalLinkModal.value = false;
+  queryClient.invalidateQueries({ queryKey: [QK_PHOTO_GROUPS] });
+  queryClient.invalidateQueries({ queryKey: [QK_PHOTOS] });
+  queryClient.invalidateQueries({ queryKey: [QK_PHOTO_TAGS] });
+}
 </script>
 
 <template>
@@ -431,11 +440,7 @@ function onUploadModalClose() {
                   :options="viewModes"
                   size="sm"
                 />
-                <VSwitch
-                  v-model="informationOnly"
-                  v-tooltip="'不自动加载图片，点击预览时加载'"
-                  aria-label="仅显示信息"
-                >
+                <VSwitch v-model="informationOnly" v-tooltip="'不自动加载图片，点击预览时加载'" aria-label="仅显示信息">
                   <template #label>
                     <span class=":uno: hidden md:inline">仅显示信息</span>
                   </template>
@@ -446,73 +451,91 @@ function onUploadModalClose() {
                   </template>
                 </VButton>
                 <AddButton :default-group="resolveGroupForWrite(selectedGroup)" />
+                <VButton
+                  v-if="utils.permission.has(['plugin:photos:manage'])"
+                  size="sm"
+                  @click="externalLinkModal = true"
+                >
+                  <template #icon>
+                    <IconExternalLinkLine />
+                  </template>
+                  导入外链
+                </VButton>
               </VSpace>
             </template>
           </VListToolbar>
         </template>
-      <!-- Content -->
-      <VLoading v-if="isLoading" class=":uno: py-16" />
+        <!-- Content -->
+        <VLoading v-if="isLoading" class=":uno: py-16" />
 
-      <Transition v-else-if="!photos?.items?.length" appear name="fade">
-        <div class=":uno: px-4 flex min-h-[420px] items-center justify-center">
-          <VEmpty
-            :message="hasActiveFilters ? '没有符合当前筛选条件的图片。' : `当前分组「${currentGroupName}」还没有图片。`"
-            title="当前没有图片"
+        <Transition v-else-if="!photos?.items?.length" appear name="fade">
+          <div class=":uno: px-4 flex min-h-[420px] items-center justify-center">
+            <VEmpty
+              :message="
+                hasActiveFilters ? '没有符合当前筛选条件的图片。' : `当前分组「${currentGroupName}」还没有图片。`
+              "
+              title="当前没有图片"
+            >
+              <template #actions>
+                <VSpace>
+                  <VButton @click="refetch()">刷新</VButton>
+                  <VButton
+                    v-if="utils.permission.has(['plugin:photos:manage'])"
+                    color="primary"
+                    @click="uploadModal = true"
+                  >
+                    <template #icon>
+                      <IconAddCircle class=":uno: h-4 w-4" />
+                    </template>
+                    上传图片
+                  </VButton>
+                  <VButton v-if="utils.permission.has(['plugin:photos:manage'])" @click="externalLinkModal = true">
+                    <template #icon>
+                      <IconExternalLinkLine class=":uno: h-4 w-4" />
+                    </template>
+                    导入外链
+                  </VButton>
+                </VSpace>
+              </template>
+            </VEmpty>
+          </div>
+        </Transition>
+
+        <div v-else :class="showTable ? '' : ':uno: p-4'">
+          <div
+            v-if="!showTable"
+            class=":uno: gap-3 grid grid-cols-2 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
           >
-            <template #actions>
-              <VSpace>
-                <VButton @click="refetch">刷新</VButton>
-                <VButton
-                  v-if="utils.permission.has(['plugin:photos:manage'])"
-                  color="primary"
-                  @click="uploadModal = true"
-                >
-                  <template #icon>
-                    <IconAddCircle class=":uno: h-4 w-4" />
-                  </template>
-                  上传图片
-                </VButton>
-              </VSpace>
-            </template>
-          </VEmpty>
-        </div>
-      </Transition>
+            <PhotoGridItem
+              v-for="photo in photos.items"
+              :key="photo.metadata.name"
+              :photo="photo"
+              :select-mode="selectedCount > 0"
+              :is-selected="isSelected(photo)"
+              @select="toggle(photo)"
+              @open-edit="handleOpenEditingModal(photo)"
+            />
+          </div>
 
-      <div v-else :class="showTable ? '' : ':uno: p-4'">
-        <div
-          v-if="!showTable"
-          class=":uno: gap-3 grid grid-cols-2 2xl:grid-cols-7 lg:grid-cols-5 md:grid-cols-4 sm:grid-cols-3 xl:grid-cols-6"
-        >
-          <PhotoGridItem
-            v-for="photo in photos.items"
-            :key="photo.metadata.name"
-            :photo="photo"
-            :select-mode="selectedCount > 0"
-            :is-selected="isSelected(photo)"
-            @select="toggle(photo)"
-            @open-edit="handleOpenEditingModal(photo)"
+          <PhotoTable
+            v-else
+            :photos="photos.items"
+            :is-selected="isSelected"
+            :information-only="informationOnly"
+            @toggle-select="toggle"
+            @open-edit="handleOpenEditingModal"
+            @preview="previewPhoto = $event"
           />
         </div>
 
-        <PhotoTable
-          v-else
-          :photos="photos.items"
-          :is-selected="isSelected"
-          :information-only="informationOnly"
-          @toggle-select="toggle"
-          @open-edit="handleOpenEditingModal"
-          @preview="previewPhoto = $event"
-        />
-      </div>
-
-      <template #footer>
-        <VPagination
-          v-model:page="page"
-          v-model:size="size"
-          :total="photos?.total || 0"
-          :size-options="[30, 60, 120, 240]"
-        />
-      </template>
+        <template #footer>
+          <VPagination
+            v-model:page="page"
+            v-model:size="size"
+            :total="photos?.total || 0"
+            :size-options="[30, 60, 120, 240]"
+          />
+        </template>
       </VCard>
     </div>
   </VPageShell>
@@ -539,5 +562,11 @@ function onUploadModalClose() {
     v-if="uploadModal"
     :default-group="resolveGroupForWrite(selectedGroup)"
     @close="onUploadModalClose"
+  />
+
+  <ExternalLinkImportModal
+    v-if="externalLinkModal"
+    :default-group="resolveGroupForWrite(selectedGroup)"
+    @close="onExternalLinkModalClose"
   />
 </template>

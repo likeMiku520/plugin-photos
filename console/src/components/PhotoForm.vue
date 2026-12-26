@@ -120,8 +120,8 @@ async function onSubmit(data: PhotoFormState) {
           <span class=":uno: text-xs text-foreground-muted block">拍摄时间</span
           >{{ utils.date.format(formState.exif.dateTimeOriginal) }}
         </div>
-        <div v-if="formState.exif?.fnumber" class=":uno: px-3 py-2 rounded-md bg-surface-subtle">
-          <span class=":uno: text-xs text-foreground-muted block">光圈</span>f/{{ formState.exif.fnumber }}
+        <div v-if="formState.exif?.fNumber" class=":uno: px-3 py-2 rounded-md bg-surface-subtle">
+          <span class=":uno: text-xs text-foreground-muted block">光圈</span>f/{{ formState.exif.fNumber }}
         </div>
         <div v-if="formState.exif?.exposureTime" class=":uno: px-3 py-2 rounded-md bg-surface-subtle">
           <span class=":uno: text-xs text-foreground-muted block">快门速度</span>{{ formState.exif.exposureTime }}s

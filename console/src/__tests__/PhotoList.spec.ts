@@ -56,7 +56,54 @@ async function mountView() {
   return { wrapper, router };
 }
 
+async function mountEmptyView() {
+  listPhotos.mockResolvedValue({
+    data: {
+      items: [],
+      page: 1,
+      size: 60,
+      total: 0,
+      totalPages: 0,
+      first: true,
+      last: true,
+      hasNext: false,
+      hasPrevious: false,
+    },
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/photos", component: PhotoList }],
+  });
+  await router.push("/photos");
+  await router.isReady();
+  const wrapper = mount(PhotoList, {
+    global: {
+      plugins: [router, vueQuery(), formKit],
+      stubs: {
+        SearchInput: true,
+        FilterDropdown: true,
+        FilterCleanButton: true,
+        AnnotationsForm: true,
+      },
+    },
+  });
+  await vi.waitFor(() => expect(wrapper.text()).toContain("上传图片"));
+  return wrapper;
+}
+
 describe("PhotoList information-only mode", () => {
+  it("offers external-link import next to the upload button for a new empty group", async () => {
+    const wrapper = await mountEmptyView();
+    const labels = wrapper.findAll("button").map((button) => button.text());
+    const upload = labels.indexOf("上传图片");
+    expect(upload).toBeGreaterThanOrEqual(0);
+    expect(labels[upload + 1]).toBe("导入外链");
+  });
+
   it("defaults to metadata without creating gallery images", async () => {
     const { wrapper } = await mountView();
     expect(wrapper.get("label input[type=checkbox]").element).toHaveProperty("checked", true);
