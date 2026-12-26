@@ -74,12 +74,12 @@ const columns = computed<TableColumn<Photo>[]>(() => {
       header: props.informationOnly ? "预览" : "缩略图",
       meta: { width: 80 },
     }),
-    column.display({ id: "displayName", header: "名称", meta: { width: "28%", minWidth: 180 } }),
-    column.display({ id: "groupName", header: "分组", meta: { width: 144, minWidth: 120 } }),
-    column.display({ id: "dateTimeOriginal", header: "拍摄时间", meta: { width: 160 } }),
-    column.display({ id: "camera", header: "相机", meta: { width: 144 } }),
-    column.display({ id: "tags", header: "标签", meta: { width: "22%", minWidth: 180 } }),
-    column.display({ id: "actions", header: "操作", meta: { width: 80 } }),
+    column.display({ id: "displayName", header: "名称" }),
+    column.display({ id: "groupName", header: "分组", meta: { width: "10%" } }),
+    column.display({ id: "dateTimeOriginal", header: "拍摄时间", meta: { width: "11%" } }),
+    column.display({ id: "camera", header: "相机", meta: { width: "8%" } }),
+    column.display({ id: "tags", header: "标签", meta: { width: "16%" } }),
+    column.display({ id: "actions", header: "操作", meta: { width: 64 } }),
   );
 
   return result;
@@ -110,6 +110,7 @@ const toggleSelection = (photo: Photo, checked: boolean) => {
     :row-key="getRowKey"
     :row-selection="rowSelection"
     empty-text="暂无图片"
+    :ui="{ root: 'max-w-full overflow-x-hidden', table: 'table-fixed' }"
   >
     <template #cell-__select="{ original }">
       <input
@@ -165,6 +166,7 @@ const toggleSelection = (photo: Photo, checked: boolean) => {
             ':uno: min-w-0 flex-1 truncate text-foreground font-medium',
             canManage ? ':uno: cursor-pointer hover:text-primary' : '',
           ]"
+          :title="original.spec.displayName"
           @click="canManage && start(original, 'displayName')"
         >
           {{ original.spec.displayName }}

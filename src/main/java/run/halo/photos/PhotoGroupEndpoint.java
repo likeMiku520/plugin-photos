@@ -4,6 +4,7 @@ import static org.springdoc.core.fn.builders.apiresponse.Builder.responseBuilder
 import static org.springdoc.core.fn.builders.parameter.Builder.parameterBuilder;
 import static org.springdoc.webflux.core.fn.SpringdocRouteBuilder.route;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -35,6 +36,7 @@ import run.halo.photos.service.PhotoGroupService;
 public class PhotoGroupEndpoint implements CustomEndpoint {
 
     private final PhotoGroupService photoGroupService;
+    private final PhotoAttachmentSyncService photoAttachmentSyncService;
 
     @Override
     public RouterFunction<ServerResponse> endpoint() {
@@ -75,6 +77,21 @@ public class PhotoGroupEndpoint implements CustomEndpoint {
                     )
                     .response(responseBuilder().implementation(PhotoGroup.class))
             )
+            .POST("photogroups/{name}/sync-attachments",
+                this::syncPhotoGroupAttachments,
+                builder -> builder.operationId("SyncPhotoGroupAttachments")
+                    .description("Synchronize image attachments from the bound attachment group "
+                        + "into the photo group.")
+                    .tag(tag)
+                    .parameter(parameterBuilder()
+                        .name("name")
+                        .in(ParameterIn.PATH)
+                        .description("Photo group metadata name")
+                        .implementation(String.class)
+                        .required(true)
+                    )
+                    .response(responseBuilder().implementation(SyncAttachmentsResult.class))
+            )
             .build();
     }
 
@@ -98,6 +115,21 @@ public class PhotoGroupEndpoint implements CustomEndpoint {
     private Mono<ServerResponse> listPhotoGroup(ServerRequest serverRequest) {
         return photoGroupService.listPhotoGroup()
             .flatMap(groups -> ServerResponse.ok().bodyValue(groups));
+    }
+
+    private Mono<ServerResponse> syncPhotoGroupAttachments(ServerRequest serverRequest) {
+        String name = serverRequest.pathVariable("name");
+        return photoAttachmentSyncService.syncGroup(name)
+            .flatMap(count -> ServerResponse.ok()
+                .bodyValue(new SyncAttachmentsResult(count)));
+    }
+
+    @Schema(name = "PhotoGroupAttachmentSyncResult",
+        description = "Result of synchronizing a photo group from its attachment group")
+    record SyncAttachmentsResult(
+        @Schema(description = "Number of image attachments in the bound attachment group")
+        int synced
+    ) {
     }
 
 }

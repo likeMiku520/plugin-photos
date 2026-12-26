@@ -2,6 +2,7 @@ package run.halo.photos;
 
 import java.time.Instant;
 import java.util.Comparator;
+import org.springframework.data.domain.Sort;
 import run.halo.app.extension.MetadataOperator;
 
 /**
@@ -9,7 +10,51 @@ import run.halo.app.extension.MetadataOperator;
  */
 public final class PhotoSortUtils {
 
+    public static final String DEFAULT_SORT = "time_desc";
+
     private PhotoSortUtils() {
+    }
+
+    /**
+     * Returns the sort descriptor for a photo group's default ordering.
+     *
+     * @param value stored defaultSort value
+     * @return sort descriptor, never null
+     */
+    public static Sort groupPhotoSort(String value) {
+        return switch (normalizeDefaultSort(value)) {
+            case "time_asc" -> Sort.by(
+                Sort.Order.asc("effectiveTime"),
+                Sort.Order.desc("metadata.creationTimestamp"),
+                Sort.Order.asc("metadata.name")
+            );
+            case "name_asc" -> Sort.by(
+                Sort.Order.asc("spec.displayName"),
+                Sort.Order.asc("metadata.name")
+            );
+            case "name_desc" -> Sort.by(
+                Sort.Order.desc("spec.displayName"),
+                Sort.Order.asc("metadata.name")
+            );
+            default -> Sort.by(
+                Sort.Order.desc("effectiveTime"),
+                Sort.Order.desc("metadata.creationTimestamp"),
+                Sort.Order.asc("metadata.name")
+            );
+        };
+    }
+
+    /**
+     * Normalizes a stored default-sort value. Unknown or blank values use time_desc.
+     *
+     * @param value stored value
+     * @return one of time_desc, time_asc, name_asc or name_desc
+     */
+    public static String normalizeDefaultSort(String value) {
+        if ("time_asc".equals(value) || "name_asc".equals(value) || "name_desc".equals(value)) {
+            return value;
+        }
+        return DEFAULT_SORT;
     }
 
     /**

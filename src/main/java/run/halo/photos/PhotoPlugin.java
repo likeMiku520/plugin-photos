@@ -3,6 +3,7 @@ package run.halo.photos;
 import java.util.HashSet;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
+import run.halo.app.core.extension.attachment.Attachment;
 import run.halo.app.extension.Extension;
 import run.halo.app.extension.Scheme;
 import run.halo.app.extension.SchemeManager;
@@ -27,6 +28,7 @@ public class PhotoPlugin extends BasePlugin {
     private final SchemeManager schemeManager;
     private final ReactiveExtensionClient client;
     private final PhotoPublicQueryService photoPublicQueryService;
+    private final PhotoAttachmentSyncService photoAttachmentSyncService;
 
     /**
      * Watcher that invalidates the tag cache on photo mutations.
@@ -35,11 +37,13 @@ public class PhotoPlugin extends BasePlugin {
 
     public PhotoPlugin(PluginContext pluginContext, SchemeManager schemeManager,
         ReactiveExtensionClient client,
-        PhotoPublicQueryService photoPublicQueryService) {
+        PhotoPublicQueryService photoPublicQueryService,
+        PhotoAttachmentSyncService photoAttachmentSyncService) {
         super(pluginContext);
         this.schemeManager = schemeManager;
         this.client = client;
         this.photoPublicQueryService = photoPublicQueryService;
+        this.photoAttachmentSyncService = photoAttachmentSyncService;
     }
 
     @Override
@@ -89,6 +93,8 @@ public class PhotoPlugin extends BasePlugin {
             public void onAdd(Extension extension) {
                 if (extension instanceof Photo) {
                     photoPublicQueryService.invalidateTagCache();
+                } else if (extension instanceof Attachment) {
+                    photoAttachmentSyncService.requestSyncAll();
                 }
             }
 
@@ -96,6 +102,8 @@ public class PhotoPlugin extends BasePlugin {
             public void onUpdate(Extension oldObj, Extension newObj) {
                 if (newObj instanceof Photo) {
                     photoPublicQueryService.invalidateTagCache();
+                } else if (oldObj instanceof Attachment || newObj instanceof Attachment) {
+                    photoAttachmentSyncService.requestSyncAll();
                 }
             }
 
@@ -103,6 +111,8 @@ public class PhotoPlugin extends BasePlugin {
             public void onDelete(Extension extension) {
                 if (extension instanceof Photo) {
                     photoPublicQueryService.invalidateTagCache();
+                } else if (extension instanceof Attachment) {
+                    photoAttachmentSyncService.requestSyncAll();
                 }
             }
 
@@ -117,10 +127,12 @@ public class PhotoPlugin extends BasePlugin {
             }
         };
         client.watch(photoWatcher);
+        photoAttachmentSyncService.requestSyncAll();
     }
 
     @Override
     public void stop() {
+        photoAttachmentSyncService.stop();
         if (photoWatcher != null) {
             photoWatcher.dispose();
         }

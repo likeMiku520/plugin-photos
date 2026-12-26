@@ -7,6 +7,10 @@ import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
 import com.drew.metadata.exif.ExifSubIFDDirectory;
 import com.drew.metadata.exif.GpsDirectory;
+import com.drew.metadata.gif.GifHeaderDirectory;
+import com.drew.metadata.jpeg.JpegDirectory;
+import com.drew.metadata.png.PngDirectory;
+import com.drew.metadata.webp.WebpDirectory;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.Instant;
@@ -266,7 +270,25 @@ public class ExifExtractor {
          */
         public Integer getImageWidth() {
             var dir = getDir(ExifSubIFDDirectory.class);
-            return dir != null ? dir.getInteger(ExifSubIFDDirectory.TAG_EXIF_IMAGE_WIDTH) : null;
+            var width = dir != null
+                ? dir.getInteger(ExifSubIFDDirectory.TAG_EXIF_IMAGE_WIDTH) : null;
+            if (width != null) {
+                return width;
+            }
+            var png = getDir(PngDirectory.class);
+            if (png != null && png.getInteger(PngDirectory.TAG_IMAGE_WIDTH) != null) {
+                return png.getInteger(PngDirectory.TAG_IMAGE_WIDTH);
+            }
+            var jpeg = getDir(JpegDirectory.class);
+            if (jpeg != null && jpeg.getInteger(JpegDirectory.TAG_IMAGE_WIDTH) != null) {
+                return jpeg.getInteger(JpegDirectory.TAG_IMAGE_WIDTH);
+            }
+            var gif = getDir(GifHeaderDirectory.class);
+            if (gif != null && gif.getInteger(GifHeaderDirectory.TAG_IMAGE_WIDTH) != null) {
+                return gif.getInteger(GifHeaderDirectory.TAG_IMAGE_WIDTH);
+            }
+            var webp = getDir(WebpDirectory.class);
+            return webp != null ? webp.getInteger(WebpDirectory.TAG_IMAGE_WIDTH) : null;
         }
 
         /**
@@ -276,7 +298,25 @@ public class ExifExtractor {
          */
         public Integer getImageHeight() {
             var dir = getDir(ExifSubIFDDirectory.class);
-            return dir != null ? dir.getInteger(ExifSubIFDDirectory.TAG_EXIF_IMAGE_HEIGHT) : null;
+            var height = dir != null
+                ? dir.getInteger(ExifSubIFDDirectory.TAG_EXIF_IMAGE_HEIGHT) : null;
+            if (height != null) {
+                return height;
+            }
+            var png = getDir(PngDirectory.class);
+            if (png != null && png.getInteger(PngDirectory.TAG_IMAGE_HEIGHT) != null) {
+                return png.getInteger(PngDirectory.TAG_IMAGE_HEIGHT);
+            }
+            var jpeg = getDir(JpegDirectory.class);
+            if (jpeg != null && jpeg.getInteger(JpegDirectory.TAG_IMAGE_HEIGHT) != null) {
+                return jpeg.getInteger(JpegDirectory.TAG_IMAGE_HEIGHT);
+            }
+            var gif = getDir(GifHeaderDirectory.class);
+            if (gif != null && gif.getInteger(GifHeaderDirectory.TAG_IMAGE_HEIGHT) != null) {
+                return gif.getInteger(GifHeaderDirectory.TAG_IMAGE_HEIGHT);
+            }
+            var webp = getDir(WebpDirectory.class);
+            return webp != null ? webp.getInteger(WebpDirectory.TAG_IMAGE_HEIGHT) : null;
         }
 
         /**

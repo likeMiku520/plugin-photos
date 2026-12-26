@@ -12,6 +12,7 @@ import run.halo.app.extension.ListResult;
 import run.halo.app.extension.PageRequestImpl;
 import run.halo.app.extension.index.query.Queries;
 import run.halo.app.theme.finders.Finder;
+import run.halo.photos.PhotoSortUtils;
 import run.halo.photos.finders.PhotoFinder;
 import run.halo.photos.finders.PhotoPublicQueryService;
 import run.halo.photos.vo.PhotoGroupVo;
@@ -97,11 +98,13 @@ public class PhotoFinderImpl implements PhotoFinder {
         return photoPublicQueryService.listGroups()
             .concatMap(group -> {
                 String groupName = group.getMetadata().getName();
+                String defaultSort = group.getSpec() == null
+                    ? null : group.getSpec().getDefaultSort();
                 return photoPublicQueryService.listAllPhotos(
                         ListOptions.builder()
                             .andQuery(Queries.equal("spec.groupName", groupName))
                             .build(),
-                        defaultPhotoSort())
+                        PhotoSortUtils.groupPhotoSort(defaultSort))
                     .collectList()
                     .map(photos -> PhotoGroupVo.builder()
                         .metadata(group.getMetadata())

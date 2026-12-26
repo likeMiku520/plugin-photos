@@ -66,4 +66,23 @@ describe("PhotoTable", () => {
       vi.mocked(utils.permission.has).mockReturnValue(true);
     }
   });
+
+  it("keeps long filenames from widening the information table", () => {
+    const longName = `${"很长的文件名称".repeat(30)}.png`;
+    const longPhoto = {
+      ...photos[0]!,
+      spec: { ...photos[0]!.spec, displayName: longName },
+    };
+    const wrapper = mount(PhotoTable, {
+      props: { photos: [longPhoto], isSelected: () => false, informationOnly: true },
+      global: { plugins: [vueQuery(), formKit] },
+    });
+
+    expect(wrapper.findComponent({ name: "VTable" }).props("ui")).toEqual({
+      root: "max-w-full overflow-x-hidden",
+      table: "table-fixed",
+    });
+    expect(wrapper.text()).toContain(longName);
+    expect(wrapper.get("[title]").attributes("title")).toBe(longName);
+  });
 });

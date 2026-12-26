@@ -16,12 +16,14 @@ import run.halo.photos.service.PhotoGroupService;
 class PhotoGroupEndpointTest {
 
     private final PhotoGroupService photoGroupService = mock(PhotoGroupService.class);
+    private final PhotoAttachmentSyncService photoAttachmentSyncService =
+        mock(PhotoAttachmentSyncService.class);
 
     private WebTestClient webTestClient;
 
     @BeforeEach
     void setUp() {
-        var endpoint = new PhotoGroupEndpoint(photoGroupService);
+        var endpoint = new PhotoGroupEndpoint(photoGroupService, photoAttachmentSyncService);
         webTestClient = WebTestClient.bindToRouterFunction(endpoint.endpoint())
             .configureClient()
             .build();
@@ -105,6 +107,19 @@ class PhotoGroupEndpointTest {
             .expectStatus().isOk();
 
         verify(photoGroupService).deletePhotoGroup("trips", true, true);
+    }
+
+    @Test
+    void syncPhotoGroupAttachmentsShouldReturnProcessedCount() {
+        when(photoAttachmentSyncService.syncGroup("trips")).thenReturn(Mono.just(4));
+
+        webTestClient.post().uri("/photogroups/trips/sync-attachments")
+            .exchange()
+            .expectStatus().isOk()
+            .expectBody()
+            .jsonPath("$.synced").isEqualTo(4);
+
+        verify(photoAttachmentSyncService).syncGroup("trips");
     }
 
     private static PhotoGroup group(String name) {

@@ -66,7 +66,8 @@ vi.mock("@halo-dev/components", () => {
       template: "<div />",
     },
     VTable: {
-      props: ["data", "columns", "rowKey", "rowSelection", "emptyText"],
+        name: "VTable",
+        props: ["data", "columns", "rowKey", "rowSelection", "emptyText", "ui"],
       template: `
         <table>
           <tbody>

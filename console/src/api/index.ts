@@ -1,4 +1,4 @@
-import { axiosInstance } from "@halo-dev/api-client";
+import { axiosInstance, GroupV1alpha1Api } from "@halo-dev/api-client";
 import {
   ConsoleApiPhotoHaloRunV1alpha1PhotoApi,
   ConsoleApiPhotoHaloRunV1alpha1PhotoGroupApi,
@@ -16,4 +16,13 @@ const photosConsoleApiClient = {
   group: new ConsoleApiPhotoHaloRunV1alpha1PhotoGroupApi(undefined, "", axiosInstance),
 };
 
-export { photosConsoleApiClient, photosCoreApiClient };
+const attachmentGroupApi = new GroupV1alpha1Api(undefined, "", axiosInstance);
+
+async function syncPhotoGroupAttachments(name: string): Promise<number> {
+  const { data } = await axiosInstance.post<{ synced: number }>(
+    `/apis/console.api.photo.halo.run/v1alpha1/photogroups/${encodeURIComponent(name)}/sync-attachments`,
+  );
+  return data.synced;
+}
+
+export { attachmentGroupApi, photosConsoleApiClient, photosCoreApiClient, syncPhotoGroupAttachments };

@@ -1,8 +1,9 @@
 <script lang="ts" setup>
-import { photosCoreApiClient } from "@/api";
+import { photosCoreApiClient, syncPhotoGroupAttachments } from "@/api";
 import { useGroupSelection } from "@/composables/useGroupSelection";
 import { QK_PHOTO_GROUPS } from "@/composables/useGroupsFetch";
-import type { PhotoGroupFormState } from "@/types";
+import { QK_PHOTOS } from "@/composables/usePhotosFetch";
+import type { PhotoGroupFormState, PhotoGroupSpecWithSettings } from "@/types";
 import { Toast, VButton, VModal, VSpace } from "@halo-dev/components";
 import { useMutation, useQueryClient } from "@tanstack/vue-query";
 import { ref } from "vue";
@@ -19,8 +20,14 @@ const modal = ref<InstanceType<typeof VModal> | null>(null);
 const { selectedGroup } = useGroupSelection();
 
 const { mutate, isPending } = useMutation({
-  mutationFn: (data: PhotoGroupFormState) => {
-    return photosCoreApiClient.group.createPhotoGroup({
+  mutationFn: async (data: PhotoGroupFormState) => {
+    const spec: PhotoGroupSpecWithSettings = {
+      displayName: data.displayName,
+      priority: data.priority,
+      defaultSort: data.defaultSort || "time_desc",
+      attachmentGroupName: data.attachmentGroupName || "",
+    };
+    const created = await photosCoreApiClient.group.createPhotoGroup({
       photoGroup: {
         apiVersion: "core.halo.run/v1alpha1",
         kind: "PhotoGroup",
@@ -28,17 +35,23 @@ const { mutate, isPending } = useMutation({
           name: "",
           generateName: "photo-group-",
         },
-        spec: {
-          displayName: data.displayName,
-          priority: data.priority,
-        },
+        spec,
       },
     });
+    if (data.attachmentGroupName) {
+      try {
+        await syncPhotoGroupAttachments(created.data.metadata.name);
+      } catch {
+        Toast.warning("分组已创建，但附件同步未完成，请重试保存");
+      }
+    }
+    return created;
   },
   onSuccess(data) {
     Toast.success("创建分组成功");
     modal.value?.close();
     queryClient.invalidateQueries({ queryKey: [QK_PHOTO_GROUPS] });
+    queryClient.invalidateQueries({ queryKey: [QK_PHOTOS] });
     selectedGroup.value = data.data.metadata.name;
   },
 });

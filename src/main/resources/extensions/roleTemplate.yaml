@@ -31,6 +31,9 @@ rules:
   - apiGroups: [ "console.api.photo.halo.run" ]
     resources: [ "photos/reextract-exif" ]
     verbs: [ "create" ]
+  - apiGroups: [ "console.api.photo.halo.run" ]
+    resources: [ "photogroups/sync-attachments" ]
+    verbs: [ "create" ]
   - nonResourceURLs: [ "/apis/console.api.photo.halo.run/v1alpha1/photos/upload" ]
     verbs: [ "create" ]
 ---

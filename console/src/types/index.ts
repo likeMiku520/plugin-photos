@@ -1,9 +1,16 @@
-import type { PhotoExif } from "@/api/generated";
+import type { PhotoExif, PhotoGroupSpec } from "@/api/generated";
+
+export type PhotoGroupSpecWithSettings = PhotoGroupSpec & {
+  defaultSort?: string;
+  attachmentGroupName?: string;
+};
 
 export interface PhotoGroupFormState {
   name?: string;
   displayName: string;
   priority: number;
+  defaultSort?: string;
+  attachmentGroupName?: string;
   annotations?: Record<string, unknown>;
 }
 

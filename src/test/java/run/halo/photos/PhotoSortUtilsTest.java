@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.data.domain.Sort;
 import run.halo.app.extension.Metadata;
 
 class PhotoSortUtilsTest {
@@ -62,6 +63,24 @@ class PhotoSortUtilsTest {
             "with-created",
             "missing-created"
         );
+    }
+
+    @org.junit.jupiter.api.Test
+    void shouldNormalizeUnknownDefaultSortToTimeDescending() {
+        assertThat(PhotoSortUtils.normalizeDefaultSort(null)).isEqualTo("time_desc");
+        assertThat(PhotoSortUtils.normalizeDefaultSort("not-a-sort")).isEqualTo("time_desc");
+        assertThat(PhotoSortUtils.normalizeDefaultSort("name_desc")).isEqualTo("name_desc");
+    }
+
+    @org.junit.jupiter.api.Test
+    void shouldMapDefaultSortNamesToStoreOrders() {
+        assertThat(PhotoSortUtils.groupPhotoSort("time_asc").stream()
+            .map(Sort.Order::getProperty))
+            .containsExactly("effectiveTime", "metadata.creationTimestamp", "metadata.name");
+        assertThat(PhotoSortUtils.groupPhotoSort("time_asc").getOrderFor("effectiveTime")
+            .isAscending()).isTrue();
+        assertThat(PhotoSortUtils.groupPhotoSort("name_desc").getOrderFor("spec.displayName")
+            .isDescending()).isTrue();
     }
 
     private static List<String> names(List<Photo> photos) {

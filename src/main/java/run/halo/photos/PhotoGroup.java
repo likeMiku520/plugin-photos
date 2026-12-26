@@ -52,6 +52,20 @@ public class PhotoGroup extends AbstractExtension {
          */
         @Schema(description = "Sort priority (higher = earlier). Default 0.")
         private Integer priority;
+
+        /**
+         * Default ordering of photos in this group: time_desc, time_asc, name_asc or
+         * name_desc. Missing values fall back to time_desc.
+         */
+        @Schema(description = "Default photo ordering: time_desc, time_asc, name_asc or name_desc.")
+        private String defaultSort;
+
+        /**
+         * Optional attachment group whose image attachments are synchronized into this
+         * photo group.
+         */
+        @Schema(description = "Attachment group name bound to this photo group.")
+        private String attachmentGroupName;
     }
 
     /**
