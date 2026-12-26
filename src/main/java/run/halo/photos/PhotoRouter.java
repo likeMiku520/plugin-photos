@@ -53,6 +53,7 @@ public class PhotoRouter {
     private static final String PAGE_PARAM = PhotoUrlBuilder.PAGE_PARAM;
     private static final String SIZE_PARAM = PhotoUrlBuilder.SIZE_PARAM;
     private static final int NEIGHBOR_WINDOW_SIZE = 5;
+    private static final int DETAIL_NEIGHBOR_WINDOW_SIZE = 9;
     private static final Duration BLOCKING_TIMEOUT = Duration.ofSeconds(10);
 
     private final PhotoFinder photoFinder;
@@ -207,6 +208,15 @@ public class PhotoRouter {
             }
         };
 
+        var nearbyPhotos = new LazyContextVariable<List<PhotoVo>>() {
+            @Override
+            protected List<PhotoVo> loadValue() {
+                List<PhotoVo> contextList = resolveContextList.get();
+                int idx = indexOf(contextList, photoName);
+                return nearbyWindow(contextList, Math.max(idx, 0), DETAIL_NEIGHBOR_WINDOW_SIZE);
+            }
+        };
+
         var prev = new LazyContextVariable<PhotoVo>() {
             @Override
             protected PhotoVo loadValue() {
@@ -254,6 +264,7 @@ public class PhotoRouter {
         Map<String, Object> model = new LinkedHashMap<>();
         model.put("photo", photo);
         model.put("neighbors", neighbors);
+        model.put("nearbyPhotos", nearbyPhotos);
         model.put("prev", prev);
         model.put("next", next);
         model.put("position", position);
@@ -299,6 +310,19 @@ public class PhotoRouter {
             return total - windowSize;
         }
         return start;
+    }
+
+    static <T> List<T> nearbyWindow(List<T> items, int currentIndex, int windowSize) {
+        int total = items.size();
+        if (total <= windowSize) {
+            return new ArrayList<>(items);
+        }
+        int start = Math.max(currentIndex, 0) - windowSize / 2;
+        List<T> result = new ArrayList<>(windowSize);
+        for (int i = 0; i < windowSize; i++) {
+            result.add(items.get(Math.floorMod(start + i, total)));
+        }
+        return result;
     }
 
     private UrlContextListResult<PhotoVo> buildListContextResult(ListResult<PhotoVo> list,

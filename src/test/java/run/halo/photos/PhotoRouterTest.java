@@ -97,6 +97,20 @@ class PhotoRouterTest {
     }
 
     @Test
+    void nearbyWindowWrapsAroundAndKeepsCurrentItemCentered() {
+        var items = java.util.stream.IntStream.range(0, 20).boxed().toList();
+
+        assertThat(PhotoRouter.nearbyWindow(items, 0, 9))
+            .containsExactly(16, 17, 18, 19, 0, 1, 2, 3, 4);
+        assertThat(PhotoRouter.nearbyWindow(items, 10, 9))
+            .containsExactly(6, 7, 8, 9, 10, 11, 12, 13, 14);
+        assertThat(PhotoRouter.nearbyWindow(items, 19, 9))
+            .containsExactly(15, 16, 17, 18, 19, 0, 1, 2, 3);
+        assertThat(PhotoRouter.nearbyWindow(items.subList(0, 5), 2, 9))
+            .containsExactly(0, 1, 2, 3, 4);
+    }
+
+    @Test
     void detailReturns404WhenPhotoMissing() {
         when(photoPublicQueryService.getByName("missing"))
             .thenReturn(Mono.error(
