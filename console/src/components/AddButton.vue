@@ -208,7 +208,7 @@ function cancelAttachmentConflict() {
 }
 </script>
 <template>
-  <VDropdown v-if="utils.permission.has(['plugin:photos:manage'])">
+  <VDropdown v-if="utils.permission.has(['plugin:photos:manage'])" placement="bottom-end" :distance="4">
     <VButton color="primary">
       <template #icon>
         <IconAddCircle />
@@ -225,7 +225,11 @@ function cancelAttachmentConflict() {
 
   <PhotoUploadModal v-if="uploadModalVisible" :default-group="defaultGroup" @close="onUploadModalClose" />
 
-  <PhotoCreationModal v-if="photoCreationModalVisible" @close="photoCreationModalVisible = false" />
+  <PhotoCreationModal
+    v-if="photoCreationModalVisible"
+    :default-group="defaultGroup"
+    @close="photoCreationModalVisible = false"
+  />
 
   <AttachmentSelectorModal
     v-if="attachmentModalVisible"

@@ -18,26 +18,79 @@ vi.mock("@halo-dev/components", () => {
       props: ["title"],
       emits: ["close"],
       template:
-        "<section role='dialog' :aria-label='title'><button type='button' @click=\"$emit('close')\">关闭预览</button><slot /><slot name='footer' /></section>",
+        "<section role='dialog' :aria-label='title'><div data-modal-actions><slot name='actions' /></div><button type='button' data-modal-close @click=\"$emit('close')\">关闭预览</button><slot /><slot name='footer' /></section>",
       setup(_props: unknown, { emit }: { emit: (event: string) => void }) {
         return { close: () => emit("close") };
       },
     },
-    VCard: slots,
+    VCard: {
+      props: ["flush", "variant"],
+      template: `
+        <section class="v-card">
+          <slot name="header" />
+          <slot name="toolbar" />
+          <slot name="actions" />
+          <slot />
+          <slot name="footer" />
+        </section>
+      `,
+    },
     VSpace: slots,
-    VPageHeader: slots,
-    VPageShell: slots,
-    VDropdown: slots,
-    VDropdownItem: slots,
+    VPageHeader: {
+      props: ["title"],
+      template: `
+        <header data-page-header>
+          <slot name="icon" />
+          <h1>{{ title }}</h1>
+          <div data-page-header-actions><slot name="actions" /></div>
+        </header>
+      `,
+    },
+    VPageShell: {
+      template: "<div><slot name='header' /><slot /></div>",
+    },
+    VDropdown: {
+      props: ["shown", "placement", "distance"],
+      emits: ["update:shown"],
+      template: "<div><slot /><slot name='popper' :hide='() => $emit(\"update:shown\", false)' /></div>",
+    },
+    VDropdownDivider: { template: "<hr />" },
+    VDropdownItem: {
+      props: ["type", "disabled"],
+      emits: ["click"],
+      template: "<button type='button' :disabled='disabled' @click=\"$emit('click', $event)\"><slot /></button>",
+    },
     VEmpty: slots,
     VLoading: slots,
     VAlert: slots,
     VTag: { template: "<span><slot /></span>" },
     VSegmentedControl: {
-      props: ["modelValue", "options"],
-      emits: ["update:modelValue"],
-      template:
-        "<div><button v-for='option in options' :key='option.value' type='button' :aria-label='option.ariaLabel' @click=\"$emit('update:modelValue', option.value)\">{{ option.ariaLabel }}</button></div>",
+      props: ["modelValue", "options", "ariaLabel", "size"],
+      emits: ["update:modelValue", "change"],
+      template: `
+        <div role="radiogroup" :aria-label="ariaLabel">
+          <button
+            v-for="option in options"
+            :key="option.value"
+            :aria-label="option.ariaLabel"
+            :aria-checked="modelValue === option.value"
+            :data-state="modelValue === option.value ? 'checked' : 'unchecked'"
+            :data-value="option.value"
+            type="button"
+            @click="onClick(option.value)"
+          >
+            {{ option.label || option.ariaLabel }}
+          </button>
+        </div>
+      `,
+      setup(_props: unknown, { emit }: { emit: (event: string, value: unknown) => void }) {
+        return {
+          onClick(value: unknown) {
+            emit("update:modelValue", value);
+            emit("change", value);
+          },
+        };
+      },
     },
     VSwitch: {
       props: ["modelValue", "label"],
@@ -55,10 +108,45 @@ vi.mock("@halo-dev/components", () => {
       },
     },
     VListToolbar: {
-      props: ["selectable", "selectedCount", "itemCount", "refreshing"],
-      emits: ["select-all-change", "refresh", "clear-filters"],
-      template:
-        "<div><slot name='selection' /><slot name='batchActions' /><slot name='search' /><slot name='filters' /><slot name='actions' /></div>",
+      props: ["selectable", "selectedCount", "itemCount", "refreshing", "batchActionsPlacement"],
+      emits: ["select-all-change", "refresh", "clear-filters", "clear-selection"],
+      template: `
+        <div data-list-toolbar>
+          <slot name="selection" />
+          <input
+            v-if="selectable"
+            :checked="itemCount > 0 && selectedCount >= itemCount"
+            aria-label="全选当前页"
+            type="checkbox"
+            @change="onSelectAllChange"
+          />
+          <slot name="search" />
+          <slot name="filters" />
+          <slot name="actions" />
+          <div v-if="selectedCount > 0 && batchActionsPlacement === 'action-bar'" data-action-bar>
+            <span data-action-bar-count>{{ selectedCount }}</span>
+            <button
+              type="button"
+              data-action-bar-toggle
+              @click="$emit('select-all-change', selectedCount < itemCount)"
+            >
+              {{ selectedCount < itemCount ? "全选" : "取消全选" }}
+            </button>
+            <slot name="batchActions" />
+            <button type="button" data-action-bar-close @click="$emit('clear-selection')">关闭</button>
+          </div>
+          <div v-else-if="selectedCount > 0">
+            <slot name="batchActions" />
+          </div>
+        </div>
+      `,
+      setup(_props: unknown, { emit }: { emit: (event: string, value: boolean) => void }) {
+        return {
+          onSelectAllChange(event: Event) {
+            emit("select-all-change", (event.target as HTMLInputElement).checked);
+          },
+        };
+      },
     },
     VFilterDropdown: {
       props: ["modelValue", "options", "label"],
@@ -91,11 +179,19 @@ vi.mock("@halo-dev/components", () => {
     }),
     VPagination: { props: ["page", "size", "total"], emits: ["update:page", "update:size"], template: "<div />" },
     IconAddCircle: icon,
+    IconArrowDownLine: icon,
     IconArrowLeft: icon,
     IconArrowRight: icon,
+    IconArrowUpLine: icon,
+    IconCheck: icon,
+    IconDeleteBin: icon,
     IconExternalLinkLine: icon,
+    IconEye: icon,
+    IconEyeOff: icon,
+    IconFolder: icon,
     IconGrid: icon,
     IconList: icon,
+    IconMore: icon,
     IconRefreshLine: icon,
     IconCheckboxFill: icon,
     Dialog: { warning: vi.fn() },
@@ -105,7 +201,16 @@ vi.mock("@halo-dev/components", () => {
 
 vi.mock("@halo-dev/ui-shared", () => ({
   utils: {
-    attachment: { getThumbnailUrl: vi.fn((url: string) => `${url}?width=400`) },
+    attachment: {
+      getThumbnailUrl: vi.fn((url: string) => `${url}?width=400`),
+      handleThumbnailError: vi.fn((event: Event, originalUrl: string) => {
+        const target = event.target as HTMLImageElement | null;
+        if (!target || target.getAttribute("src") === originalUrl) {
+          return;
+        }
+        target.src = originalUrl;
+      }),
+    },
     permission: { has: vi.fn(() => true) },
     date: { format: (value?: string) => value || "-" },
   },
@@ -113,7 +218,10 @@ vi.mock("@halo-dev/ui-shared", () => ({
 
 vi.mock("@/api", () => ({
   photosCoreApiClient: { photo: { patchPhoto: vi.fn(), createPhoto: vi.fn() } },
-  photosConsoleApiClient: { photo: { listPhotos: vi.fn(), deletePhoto: vi.fn() } },
+  photosConsoleApiClient: {
+    photo: { listPhotos: vi.fn(), deletePhoto: vi.fn(), reextractExif: vi.fn() },
+    group: { deletePhotoGroup: vi.fn() },
+  },
 }));
 
 vi.mock("@/composables/useGroupsFetch", async () => {

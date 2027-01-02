@@ -217,7 +217,7 @@ async function onSubmit() {
         <VButton color="primary" :loading="isSubmitting" :disabled="isLoadingLinks || !!loadError" @click="onSubmit">
           保存
         </VButton>
-        <VButton @click="modal?.close()">关闭</VButton>
+        <VButton @click="modal?.close()">取消</VButton>
       </VSpace>
     </template>
   </VModal>
